@@ -27,9 +27,9 @@
 <main id="main">
 <section class="hero" style="padding-bottom:48px"><div class="wrap" style="display:block">
 <p class="label">Free Power Check</p><h1>Send your bills. Get your proposal in 24 hours.</h1>
-<p class="lead">Free, no obligation, no salesperson at your door. Fill in the details below and we'll be in touch within one business day to collect 12 months of power bills.</p></div></section>
+<p class="lead">Free, no obligation, no salesperson at your door. Fill in the details below and upload your power bills if you have them. We'll be in touch within one business day.</p></div></section>
 <section class="paper"><div class="wrap split">
-<form id="pc-form" class="card" novalidate>
+<form id="pc-form" class="card" novalidate method="POST" enctype="multipart/form-data" action="https://formsubmit.co/centric-chloe-hayes@agentmail.to">
 <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="row2"><div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required></div>
 <div class="field"><label for="business">Business or site name</label><input id="business" name="business" autocomplete="organization" required></div></div>
@@ -40,10 +40,11 @@
 <div class="row2"><div class="field"><label for="bill">Approx. yearly power bill <span class="hint">(a guess is fine)</span></label><select id="bill" name="bill"><option value="">Not sure</option><option>Under $20k</option><option>$20k–$50k</option><option>$50k–$100k</option><option>$100k–$250k</option><option>Over $250k</option></select></div>
 <div class="field"><label for="space">Roof or land available?</label><select id="space" name="space"><option value="">Not sure</option><option>Large roof</option><option>Some roof</option><option>Land for ground-mount</option><option>Both</option></select></div></div>
 <div class="field"><label for="notes">Anything else? <span class="hint">(optional)</span></label><textarea id="notes" name="notes" placeholder="e.g. we run cool rooms overnight, or we're thinking about a battery"></textarea></div>
+<div class="field"><label for="bills">Upload your power bills <span class="hint">(optional: PDF or photos, up to 10 MB in total)</span></label><input id="bills" name="attachment" type="file" accept=".pdf,image/*" multiple><p class="small mute" style="margin:6px 0 0">The last 12 months is ideal. Don't have them handy? Send the form anyway and we'll help you get them.</p><p id="pc-size" class="small" role="alert" style="margin:4px 0 0;color:#D7191C;display:none">Those files are over 10 MB. Please choose fewer, or email them to <a href="mailto:hello@suncentric.au">hello@suncentric.au</a>.</p></div>
 <button class="btn" type="submit" id="pc-btn">Request my free Power Check</button>
 <p class="small mute" style="margin:0">Your details go straight to our team. See our <a href="privacy.html">privacy notice</a>.</p>
 <p id="pc-err" class="small" role="alert" style="margin:0;color:#D7191C;display:none">That didn't send. Please email <a href="mailto:hello@suncentric.au">hello@suncentric.au</a> instead.</p>
-<div id="pc-done" class="done" role="status"><h3>Thanks, we've got it.</h3><p>We'll be in touch within one business day. To speed things up, email 12 months of power bills to <a href="mailto:hello@suncentric.au">hello@suncentric.au</a>, or <a href="https://calendly.com/russell-grace-suncentric/suncentric-power-check-call" target="_blank" rel="noopener">book a 15-minute call</a>.</p></div>
+<div id="pc-done" class="done" role="status"><h3>Thanks, we've got it.</h3><p>We'll be in touch within one business day. If you didn't upload bills, you can email 12 months of them to <a href="mailto:hello@suncentric.au">hello@suncentric.au</a>, or <a href="https://calendly.com/russell-grace-suncentric/suncentric-power-check-call" target="_blank" rel="noopener">book a 15-minute call</a>.</p></div>
 </form>
 <div><h2 style="font-size:28px">What you'll get back</h2>
 <ul class="list"><li><span>Recommended solar size</span><span>kW</span></li><li><span>Battery, if it pays</span><span>kWh</span></li><li><span>Annual saving</span><span>$ / year</span></li><li><span>Payback</span><span>years</span></li><li><span>Every rebate applied</span><span>SRES · VEU · STCs</span></li><li><span>Three ways to pay</span><span>Upfront · loan · monthly</span></li></ul>
@@ -59,12 +60,23 @@
 <script>
 (function(){
  var f=document.getElementById("pc-form"),d=document.getElementById("pc-done"),b=document.getElementById("pc-btn"),er=document.getElementById("pc-err");
+ if(/[?&]sent=1/.test(location.search)){f.querySelectorAll("input,select,textarea,button").forEach(function(x){x.disabled=true});b.textContent="Sent";d.classList.add("show");setTimeout(function(){d.scrollIntoView({block:"center"})},100);}
  f.addEventListener("submit",function(e){e.preventDefault();
   if(!f.reportValidity())return;
   if(f.elements["_honey"].value)return;
   var v=function(n){return (f.elements[n].value||"").trim()};
   var data={_subject:"Power Check: "+(v("business")||v("name")),_template:"table",_captcha:"false",_cc:"hello@suncentric.au",_replyto:v("email"),
    Name:v("name"),Business:v("business"),Email:v("email"),Phone:v("phone"),"Site type":v("type"),Town:v("town"),"Yearly power bill":v("bill"),"Roof or land":v("space"),Notes:v("notes"),Source:"suncentric.au Power Check form"};
+  var fl=document.getElementById("bills").files,tot=0;for(var i=0;i<fl.length;i++)tot+=fl[i].size;
+  document.getElementById("pc-size").style.display="none";
+  if(tot>10*1024*1024){document.getElementById("pc-size").style.display="block";return;}
+  if(fl.length){
+   var add=function(k,val){var x=document.createElement("input");x.type="hidden";x.name=k;x.value=val;f.appendChild(x);};
+   ["name","business","email","phone","type","town","bill","space","notes"].forEach(function(n){f.elements[n].removeAttribute("name");});
+   Object.keys(data).forEach(function(k){add(k,data[k]);});
+   add("Bills attached",String(fl.length));
+   add("_next","https://suncentric.au/power-check.html?sent=1#pc-form");
+   b.disabled=true;b.textContent="Uploading...";HTMLFormElement.prototype.submit.call(f);return;}
   b.disabled=true;b.textContent="Sending...";er.style.display="none";
   fetch("https://formsubmit.co/ajax/centric-chloe-hayes@agentmail.to",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(data)})
    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok||String(j.success)==="false")throw new Error(j.message||"failed");})})
