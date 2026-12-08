@@ -27,9 +27,10 @@
 <main id="main">
 <section class="hero" style="padding-bottom:48px"><div class="wrap" style="display:block">
 <p class="label">Free Power Check</p><h1>Send your bills. Get your proposal in 24 hours.</h1>
-<p class="lead">Free, no obligation, no salesperson at your door. Fill in the details below, then attach 12 months of power bills to the email that opens.</p></div></section>
+<p class="lead">Free, no obligation, no salesperson at your door. Fill in the details below and we'll be in touch within one business day to collect 12 months of power bills.</p>
 <section class="paper"><div class="wrap split">
 <form id="pc-form" class="card" novalidate>
+<input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="row2"><div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required></div>
 <div class="field"><label for="business">Business or site name</label><input id="business" name="business" autocomplete="organization" required></div></div>
 <div class="row2"><div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
@@ -39,9 +40,10 @@
 <div class="row2"><div class="field"><label for="bill">Approx. yearly power bill <span class="hint">(a guess is fine)</span></label><select id="bill" name="bill"><option value="">Not sure</option><option>Under $20k</option><option>$20k–$50k</option><option>$50k–$100k</option><option>$100k–$250k</option><option>Over $250k</option></select></div>
 <div class="field"><label for="space">Roof or land available?</label><select id="space" name="space"><option value="">Not sure</option><option>Large roof</option><option>Some roof</option><option>Land for ground-mount</option><option>Both</option></select></div></div>
 <div class="field"><label for="notes">Anything else? <span class="hint">(optional)</span></label><textarea id="notes" name="notes" placeholder="e.g. we run cool rooms overnight, or we're thinking about a battery"></textarea></div>
-<button class="btn" type="submit">Continue to email your bills</button>
-<p class="small mute" style="margin:0">This opens an email to our team with your details filled in. Attach your bills and press send. See our <a href="privacy.html">privacy notice</a>.</p>
-<div id="pc-done" class="done" role="status"><h3>Nearly there.</h3><p>Your email app should have opened with your details. Attach 12 months of power bills and press send. Didn't open? <a id="pc-mail" href="mailto:hello@suncentric.au">Email us here</a> and attach your bills.</p></div>
+<button class="btn" type="submit" id="pc-btn">Request my free Power Check</button>
+<p class="small mute" style="margin:0">Your details go straight to our team. See our <a href="privacy.html">privacy notice</a>.</p>
+<p id="pc-err" class="small" role="alert" style="margin:0;color:#D7191C;display:none">That didn't send. Please email <a href="mailto:hello@suncentric.au">hello@suncentric.au</a> instead.</p>
+<div id="pc-done" class="done" role="status"><h3>Thanks, we've got it.</h3><p>We'll be in touch within one business day. To speed things up, email 12 months of power bills to <a href="mailto:hello@suncentric.au">hello@suncentric.au</a>, or <a href="https://calendly.com/russell-grace-suncentric/suncentric-power-check-call" target="_blank" rel="noopener">book a 15-minute call</a>.</p></div>
 </form>
 <div><h2 style="font-size:28px">What you'll get back</h2>
 <ul class="list"><li><span>Recommended solar size</span><span>kW</span></li><li><span>Battery, if it pays</span><span>kWh</span></li><li><span>Annual saving</span><span>$ / year</span></li><li><span>Payback</span><span>years</span></li><li><span>Every rebate applied</span><span>SRES · VEU · STCs</span></li><li><span>Three ways to pay</span><span>Upfront · loan · monthly</span></li></ul>
@@ -56,14 +58,18 @@
 </div></footer>
 <script>
 (function(){
- var f=document.getElementById("pc-form"),d=document.getElementById("pc-done"),to="hello@suncentric.au";
+ var f=document.getElementById("pc-form"),d=document.getElementById("pc-done"),b=document.getElementById("pc-btn"),er=document.getElementById("pc-err");
  f.addEventListener("submit",function(e){e.preventDefault();
   if(!f.reportValidity())return;
+  if(f.elements["_honey"].value)return;
   var v=function(n){return (f.elements[n].value||"").trim()};
-  var body="Free Power Check request\n\nName: "+v("name")+"\nBusiness / site: "+v("business")+"\nSite type: "+v("type")+"\nTown: "+v("town")+"\nEmail: "+v("email")+"\nPhone: "+v("phone")+"\nApprox. yearly power bill: "+v("bill")+"\nRoof or land available: "+v("space")+"\n\nNotes: "+v("notes")+"\n\n(Please attach 12 months of power bills to this email.)";
-  var url="mailto:"+to+"?subject="+encodeURIComponent("Power Check: "+(v("business")||v("name")))+"&body="+encodeURIComponent(body);
-  document.getElementById("pc-mail").href=url;
-  window.location.href=url; d.classList.add("show"); d.scrollIntoView({behavior:"smooth",block:"center"});
+  var data={_subject:"Power Check: "+(v("business")||v("name")),_template:"table",_captcha:"false",_cc:"hello@suncentric.au",_replyto:v("email"),
+   Name:v("name"),Business:v("business"),Email:v("email"),Phone:v("phone"),"Site type":v("type"),Town:v("town"),"Yearly power bill":v("bill"),"Roof or land":v("space"),Notes:v("notes"),Source:"suncentric.au Power Check form"};
+  b.disabled=true;b.textContent="Sending...";er.style.display="none";
+  fetch("https://formsubmit.co/ajax/centric-chloe-hayes@agentmail.to",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(data)})
+   .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok||String(j.success)==="false")throw new Error(j.message||"failed");})})
+   .then(function(){f.querySelectorAll("input,select,textarea,button").forEach(function(x){x.disabled=true});b.textContent="Sent";d.classList.add("show");d.scrollIntoView({behavior:"smooth",block:"center"});})
+   .catch(function(){b.disabled=false;b.textContent="Request my free Power Check";er.style.display="block";});
  });
 })();
 </script>
